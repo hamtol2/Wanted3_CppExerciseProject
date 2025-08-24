@@ -15,30 +15,19 @@
 #include <stdlib.h>
 #include <crtdbg.h>
 
-ICommand* CreateCommand(const char* input)
+template<typename T>
+void SafeDelete(T*& pointer)
 {
-	if (strcmp(input, "A") == 0)
+	if (pointer != nullptr)
 	{
-		return new CommandA();
+		delete pointer;
+		pointer = nullptr;
 	}
-	else if (strcmp(input, "B") == 0)
-	{
-		return new CommandB();
-	}
-	else if (strcmp(input, "C") == 0)
-	{
-		return new CommandC();
-	}
-	else if (strcmp(input, "D") == 0)
-	{
-		return new CommandD();
-	}
-	else if (strcmp(input, "E") == 0)
-	{
-		return new CommandE();
-	}
-	return nullptr;
 }
+
+ICommand* CreateCommand(const char* input);
+void ProgramLoop(Queue<ICommand*>& commandQueue, Stack<ICommand*>& undoStack, Stack<ICommand*>& redoStack);
+void Cleanup(Queue<ICommand*>& commandQueue, Stack<ICommand*>& undoStack, Stack<ICommand*>& redoStack);
 
 int main()
 {
@@ -48,6 +37,37 @@ int main()
 	Stack<ICommand*> undoStack;
 	Stack<ICommand*> redoStack;
 
+	ProgramLoop(commandQueue, undoStack, redoStack);
+	Cleanup(commandQueue, undoStack, redoStack);
+}
+
+ICommand* CreateCommand(const char* input)
+{
+	if (strcmp(input, "A") == 0 || strcmp(input, "a") == 0)
+	{
+		return new CommandA();
+	}
+	else if (strcmp(input, "B") == 0 || strcmp(input, "b") == 0)
+	{
+		return new CommandB();
+	}
+	else if (strcmp(input, "C") == 0 || strcmp(input, "c") == 0)
+	{
+		return new CommandC();
+	}
+	else if (strcmp(input, "D") == 0 || strcmp(input, "d") == 0)
+	{
+		return new CommandD();
+	}
+	else if (strcmp(input, "E") == 0 || strcmp(input, "e") == 0)
+	{
+		return new CommandE();
+	}
+	return nullptr;
+}
+
+void ProgramLoop(Queue<ICommand*>& commandQueue, Stack<ICommand*>& undoStack, Stack<ICommand*>& redoStack)
+{
 	bool isQuit = false;
 	while (!isQuit)
 	{
@@ -64,7 +84,7 @@ int main()
 		char input[50] = {};
 		std::cin >> input;
 
-		if (input[0] >= 'A' && input[0] <= 'E')
+		if ((input[0] >= 'A' && input[0] <= 'E') || (input[0] >= 'a' && input[0] <= 'e'))
 		{
 			ICommand* newCommand = CreateCommand(input);
 			commandQueue.Enqueue(newCommand);
@@ -110,25 +130,25 @@ int main()
 			}
 		}
 	}
+}
 
+void Cleanup(Queue<ICommand*>& commandQueue, Stack<ICommand*>& undoStack, Stack<ICommand*>& redoStack)
+{
 	ICommand* command = nullptr;
 	while (!undoStack.IsEmpty())
 	{
 		command = undoStack.Pop();
-		delete command;
-		command = nullptr;
+		SafeDelete(command);
 	}
 
 	while (!redoStack.IsEmpty())
 	{
 		command = redoStack.Pop();
-		delete command;
-		command = nullptr;
+		SafeDelete(command);
 	}
 
 	while (commandQueue.Dequeue(command))
 	{
-		delete command;
-		command = nullptr;
+		SafeDelete(command);
 	}
 }
